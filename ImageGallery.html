@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=yes"
+    />
+    <title>Visual Vault | Dynamic Image Gallery</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          sans-serif;
+        background: linear-gradient(145deg, #f4f7fc 0%, #e9eef4 100%);
+        min-height: 100vh;
+        padding: 2rem 1.5rem;
+        color: #1a2a3f;
+      }
+
+      /* main container */
+      .gallery-container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      /* header + filters */
+      .gallery-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+
+      .gallery-header h1 {
+        font-size: 2.4rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #1f3a5f, #2b4c7c);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        letter-spacing: -0.3px;
+        margin-bottom: 0.5rem;
+      }
+
+      .sub {
+        color: #4a627a;
+        margin-bottom: 1.5rem;
+        font-weight: 500;
+      }
+
+      /* filter buttons (categories BONUS) */
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.8rem;
+        margin: 1.5rem 0 1rem;
+      }
+
+      .filter-btn {
+        background: #ffffffcc;
+        backdrop-filter: blur(4px);
+        border: 1px solid #cbdde9;
+        padding: 0.6rem 1.3rem;
+        border-radius: 60px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #1e3a5f;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      }
+
+      .filter-btn:hover {
+        background: #ffffff;
+        border-color: #7f9fbf;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
+      }
+
+      .filter-btn.active {
+        background: #1f4a7a;
+        border-color: #1f4a7a;
+        color: white;
+        box-shadow: 0 6px 12px rgba(31, 74, 122, 0.2);
+      }
+
+      /* gallery grid - responsive masonry style */
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.8rem;
+        margin-bottom: 3rem;
+      }
+
+      /* gallery card */
+      .gallery-card {
+        position: relative;
+        border-radius: 1.4rem;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(2px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        cursor: pointer;
+        transform: scale(1);
+      }
+
+      .gallery-card:hover {
+        transform: translateY(-8px) scale(1.01);
+        box-shadow: 0 22px 36px rgba(0, 0, 0, 0.15);
+      }
+
+      .image-wrapper {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 4 / 3;
+        background: #d9e2ec;
+      }
+
+      .gallery-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition:
+          transform 0.5s ease,
+          filter 0.3s ease;
+        display: block;
+      }
+
+      /* hover effect: zoom + slight brightness */
+      .gallery-card:hover .gallery-img {
+        transform: scale(1.05);
+        filter: brightness(1.02) contrast(1.02);
+      }
+
+      .card-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+        padding: 1rem 0.8rem 0.8rem;
+        color: white;
+        opacity: 0;
+        transform: translateY(12px);
+        transition:
+          opacity 0.3s ease,
+          transform 0.3s ease;
+        pointer-events: none;
+      }
+
+      .gallery-card:hover .card-overlay {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .card-overlay span {
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-shadow: 0 1px 2px black;
+        letter-spacing: 0.3px;
+      }
+
+      /* navigation + controls */
+      .nav-controls {
+        display: flex;
+        justify-content: center;
+        gap: 1.2rem;
+        margin-top: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .nav-btn {
+        background: white;
+        border: none;
+        padding: 0.8rem 1.8rem;
+        font-size: 1rem;
+        font-weight: 600;
+        border-radius: 50px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: #1f3a5f;
+        border: 1px solid #cde0ed;
+      }
+
+      .nav-btn:hover {
+        background: #eef3fc;
+        transform: scale(0.97);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+      }
+
+      .nav-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* lightbox (modal) */
+      .lightbox {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.92);
+        backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        visibility: hidden;
+        opacity: 0;
+        transition:
+          visibility 0.2s,
+          opacity 0.25s ease;
+      }
+
+      .lightbox.active {
+        visibility: visible;
+        opacity: 1;
+      }
+
+      .lightbox-content {
+        position: relative;
+        max-width: 85vw;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .lightbox-img {
+        max-width: 100%;
+        max-height: 75vh;
+        border-radius: 24px;
+        box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4);
+        border: 2px solid rgba(255, 255, 240, 0.2);
+        transition: transform 0.2s;
+      }
+
+      .lightbox-caption {
+        margin-top: 1.2rem;
+        color: #f0f3f8;
+        font-size: 1.1rem;
+        font-weight: 500;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 0.5rem 1.2rem;
+        border-radius: 60px;
+        backdrop-filter: blur(4px);
+      }
+
+      .close-lightbox {
+        position: absolute;
+        top: -40px;
+        right: -20px;
+        background: rgba(30, 30, 40, 0.8);
+        border: none;
+        color: white;
+        font-size: 2rem;
+        cursor: pointer;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(8px);
+        transition: all 0.2s;
+      }
+
+      .close-lightbox:hover {
+        background: #c94f4f;
+        transform: scale(1.05);
+      }
+
+      .lightbox-nav {
+        position: absolute;
+        width: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        justify-content: space-between;
+        padding: 0 1rem;
+        pointer-events: none;
+      }
+
+      .lightbox-nav button {
+        pointer-events: auto;
+        background: #1e2a36cc;
+        border: none;
+        color: white;
+        font-size: 2rem;
+        width: 50px;
+        height: 50px;
+        border-radius: 60px;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .lightbox-nav button:hover {
+        background: #2c4b6e;
+        transform: scale(1.07);
+      }
+
+      /* responsive */
+      @media (max-width: 720px) {
+        body {
+          padding: 1rem;
+        }
+        .gallery-grid {
+          gap: 1rem;
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        }
+        .filter-btn {
+          padding: 0.45rem 1rem;
+          font-size: 0.8rem;
+        }
+        .nav-btn {
+          padding: 0.5rem 1.2rem;
+          font-size: 0.85rem;
+        }
+        .lightbox-nav button {
+          width: 38px;
+          height: 38px;
+          font-size: 1.5rem;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .gallery-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* categories badge shimmer */
+      .category-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(8px);
+        padding: 0.2rem 0.7rem;
+        border-radius: 40px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #f4f9ff;
+        letter-spacing: 0.3px;
+        z-index: 2;
+        pointer-events: none;
+        transition: transform 0.2s;
+      }
+
+      /* empty state */
+      .empty-message {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 3rem;
+        background: #ffffffaa;
+        border-radius: 2rem;
+        font-size: 1.2rem;
+        color: #3b5e7e;
+      }
+
+      footer {
+        text-align: center;
+        margin-top: 2rem;
+        font-size: 0.8rem;
+        color: #5c6f87;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gallery-container">
+      <div class="gallery-header">
+        <h1>🖼️ LUMINA GALLERY</h1>
+        <div class="sub">hover · explore · lightbox experience</div>
+        <!-- FILTER CATEGORIES (Bonus) -->
+        <div class="filter-bar" id="filterBar">
+          <button class="filter-btn active" data-category="all">✨ All</button>
+          <button class="filter-btn" data-category="nature">🌿 Nature</button>
+          <button class="filter-btn" data-category="urban">🏙️ Urban</button>
+          <button class="filter-btn" data-category="abstract">
+            🎨 Abstract
+          </button>
+        </div>
+      </div>
+
+      <!-- dynamic gallery grid -->
+      <div class="gallery-grid" id="galleryGrid"></div>
+
+      <!-- next/prev navigation (pagination style: browse through visible images) -->
+      <div class="nav-controls">
+        <button class="nav-btn" id="prevBtn">◀ PREV</button>
+        <button class="nav-btn" id="nextBtn">NEXT ▶</button>
+      </div>
+      <footer>
+        ✨ click any image to open lightbox | smooth transitions & filters
+      </footer>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="lightbox">
+      <div class="lightbox-content">
+        <button class="close-lightbox" id="closeLightboxBtn">✕</button>
+        <img class="lightbox-img" id="lightboxImg" alt="lightbox view" />
+        <div class="lightbox-caption" id="lightboxCaption"></div>
+        <div class="lightbox-nav">
+          <button id="lbPrevBtn">❮</button>
+          <button id="lbNextBtn">❯</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ----- IMAGE DATASET (with categories for filtering bonus)
+      const galleryData = [
+        {
+          id: 1,
+          src: './Images/1.jpg',
+          title: 'Misty Pine Forest',
+          category: 'nature',
+          alt: 'nature forest',
+        },
+        {
+          id: 2,
+          src: './Images/2.jpg',
+          title: 'Urban Alley Neon',
+          category: 'urban',
+          alt: 'city night',
+        },
+        {
+          id: 3,
+          src: './Images/3.jpg',
+          title: 'Coffee Abstract',
+          category: 'abstract',
+          alt: 'coffee art',
+        },
+        {
+          id: 4,
+          src: './Images/4.jpg',
+          title: 'Mountain Lake',
+          category: 'nature',
+          alt: 'lake mountain',
+        },
+        {
+          id: 5,
+          src: './Images/5.jpg',
+          title: 'Urban Skyscraper',
+          category: 'urban',
+          alt: 'city building',
+        },
+        {
+          id: 6,
+          src: './Images/6.jpg',
+          title: 'Colorful Gradient',
+          category: 'abstract',
+          alt: 'gradient art',
+        },
+        {
+          id: 7,
+          src: './Images/7.jpg',
+          title: 'Coastal Cliffs',
+          category: 'nature',
+          alt: 'sea cliffs',
+        },
+        {
+          id: 8,
+          src: './Images/8.jpg',
+          title: 'Piano Keys',
+          category: 'abstract',
+          alt: 'music abstract',
+        },
+        {
+          id: 9,
+          src: './Images/9.jpg',
+          title: 'Metropolis Traffic',
+          category: 'urban',
+          alt: 'city traffic',
+        },
+        {
+          id: 10,
+          src: './Images/10.jpg',
+          title: 'Tranquil Bamboo',
+          category: 'nature',
+          alt: 'bamboo forest',
+        },
+      ];
+
+      // ----- Global state
+      let currentFilter = 'all'; // active category
+      let filteredIndices = []; // store indices of original data that match filter
+      let currentVisibleIndex = 0; // index inside filteredIndices array (for navigation)
+      let lightboxActive = false;
+      let currentLightboxIndex = 0; // absolute index in original array (or filtered mapping)
+
+      // DOM elements
+      const galleryGrid = document.getElementById('galleryGrid');
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const lightboxEl = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+      const lbPrevBtn = document.getElementById('lbPrevBtn');
+      const lbNextBtn = document.getElementById('lbNextBtn');
+
+      // Helper: get filtered indices based on current category
+      function getFilteredIndices() {
+        if (currentFilter === 'all') {
+          return galleryData.map((_, idx) => idx);
+        } else {
+          return galleryData.reduce((acc, item, idx) => {
+            if (item.category === currentFilter) acc.push(idx);
+            return acc;
+          }, []);
+        }
+      }
+
+      // update local filtered list & reset currentVisibleIndex safely
+      function updateFilteredList() {
+        filteredIndices = getFilteredIndices();
+        if (filteredIndices.length === 0) {
+          currentVisibleIndex = -1;
+        } else {
+          if (currentVisibleIndex >= filteredIndices.length)
+            currentVisibleIndex = filteredIndices.length - 1;
+          if (currentVisibleIndex < 0 && filteredIndices.length)
+            currentVisibleIndex = 0;
+        }
+        renderGallery();
+      }
+
+      // Render gallery cards with hover transitions
+      function renderGallery() {
+        if (!galleryGrid) return;
+        if (filteredIndices.length === 0) {
+          galleryGrid.innerHTML = `<div class="empty-message">✨ No images in "${currentFilter}" category. Try another filter! ✨</div>`;
+          return;
+        }
+
+        let html = '';
+        for (let i = 0; i < filteredIndices.length; i++) {
+          const originalIdx = filteredIndices[i];
+          const img = galleryData[originalIdx];
+          // category badge display
+          const categoryLabel =
+            img.category.charAt(0).toUpperCase() + img.category.slice(1);
+          html += `
+                <div class="gallery-card" data-original-index="${originalIdx}" data-filtered-pos="${i}">
+                    <div class="image-wrapper">
+                        <img class="gallery-img" src="${img.src}" alt="${img.alt}" loading="lazy">
+                        <div class="category-badge">${categoryLabel}</div>
+                        <div class="card-overlay"><span>📷 ${escapeHtml(img.title)}</span></div>
+                    </div>
+                </div>
+            `;
+        }
+        galleryGrid.innerHTML = html;
+
+        // attach click event listeners to cards
+        const cards = document.querySelectorAll('.gallery-card');
+        cards.forEach((card) => {
+          card.addEventListener('click', (e) => {
+            const originalIdxAttr = card.getAttribute('data-original-index');
+            if (originalIdxAttr !== null) {
+              const origIdx = parseInt(originalIdxAttr, 10);
+              openLightboxByOriginalIndex(origIdx);
+            }
+          });
+        });
+      }
+
+      // simple escape to avoid injection
+      function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function (m) {
+          if (m === '&') return '&amp;';
+          if (m === '<') return '&lt;';
+          if (m === '>') return '&gt;';
+          return m;
+        });
+      }
+
+      // Lightbox - open from original data index
+      function openLightboxByOriginalIndex(originalIndex) {
+        const item = galleryData[originalIndex];
+        if (!item) return;
+        lightboxImg.src = item.src;
+        lightboxCaption.textContent = `${item.title} · ${item.category.toUpperCase()}`;
+        lightboxEl.classList.add('active');
+        lightboxActive = true;
+        // store current lightbox index: we need to navigate within filtered scope?
+        // but lightbox navigation should cycle through currently filtered images (bonus intuitive)
+        // we compute position in filteredIndices
+        const posInFiltered = filteredIndices.findIndex(
+          (idx) => idx === originalIndex,
+        );
+        if (posInFiltered !== -1) {
+          currentLightboxIndex = posInFiltered; // index within filtered array for lb nav
+        } else {
+          // fallback (should not happen)
+          currentLightboxIndex = 0;
+        }
+        document.body.style.overflow = 'hidden';
+      }
+
+      // update lightbox content based on currentLightboxIndex (filtered navigation)
+      function updateLightboxByFilteredPosition() {
+        if (!lightboxActive) return;
+        if (filteredIndices.length === 0) {
+          closeLightbox();
+          return;
+        }
+        // ensure bounds
+        if (currentLightboxIndex < 0) currentLightboxIndex = 0;
+        if (currentLightboxIndex >= filteredIndices.length)
+          currentLightboxIndex = filteredIndices.length - 1;
+        const originalIdx = filteredIndices[currentLightboxIndex];
+        const item = galleryData[originalIdx];
+        if (item) {
+          lightboxImg.src = item.src;
+          lightboxCaption.textContent = `${item.title} · ${item.category.toUpperCase()}`;
+        }
+      }
+
+      function closeLightbox() {
+        lightboxEl.classList.remove('active');
+        lightboxActive = false;
+        document.body.style.overflow = '';
+      }
+
+      // Next / Prev for gallery main navigation: cycles through visible filtered images & smoothly scrolls into view (optional)
+      function navigateGallery(direction) {
+        if (filteredIndices.length === 0) return;
+        let newIndex = currentVisibleIndex + direction;
+        if (newIndex < 0) newIndex = filteredIndices.length - 1;
+        if (newIndex >= filteredIndices.length) newIndex = 0;
+        currentVisibleIndex = newIndex;
+        // Scroll the selected card into view smoothly + highlight effect
+        const targetCard = document.querySelector(
+          `.gallery-card[data-filtered-pos="${currentVisibleIndex}"]`,
+        );
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // brief flash effect
+          targetCard.style.transition = 'box-shadow 0.1s';
+          targetCard.style.boxShadow =
+            '0 0 0 3px #3b82f6, 0 10px 25px rgba(0,0,0,0.2)';
+          setTimeout(() => {
+            if (targetCard) targetCard.style.boxShadow = '';
+          }, 500);
+        } else {
+          // fallback re-render not needed but safe
+          renderGallery();
+        }
+      }
+
+      // filter change handler
+      function setActiveFilter(category) {
+        currentFilter = category;
+        updateFilteredList();
+        // reset visible index to 0 if any images exist
+        if (filteredIndices.length) currentVisibleIndex = 0;
+        else currentVisibleIndex = -1;
+        renderGallery();
+        // update active button style
+        filterBtns.forEach((btn) => {
+          const btnCat = btn.getAttribute('data-category');
+          if (btnCat === category) btn.classList.add('active');
+          else btn.classList.remove('active');
+        });
+      }
+
+      // Event listeners for filter buttons
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const category = btn.getAttribute('data-category');
+          setActiveFilter(category);
+        });
+      });
+
+      // Next/Prev gallery buttons
+      prevBtn.addEventListener('click', () => navigateGallery(-1));
+      nextBtn.addEventListener('click', () => navigateGallery(1));
+
+      // Lightbox controls
+      function lightboxNavigate(direction) {
+        if (!lightboxActive) return;
+        if (filteredIndices.length === 0) {
+          closeLightbox();
+          return;
+        }
+        let newPos = currentLightboxIndex + direction;
+        if (newPos < 0) newPos = filteredIndices.length - 1;
+        if (newPos >= filteredIndices.length) newPos = 0;
+        currentLightboxIndex = newPos;
+        updateLightboxByFilteredPosition();
+      }
+
+      lbPrevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        lightboxNavigate(-1);
+      });
+      lbNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        lightboxNavigate(1);
+      });
+
+      closeLightboxBtn.addEventListener('click', closeLightbox);
+      lightboxEl.addEventListener('click', (e) => {
+        if (e.target === lightboxEl) closeLightbox();
+      });
+
+      // Keyboard accessibility: left/right for lightbox, escape to close
+      document.addEventListener('keydown', (e) => {
+        if (lightboxActive) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            lightboxNavigate(-1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            lightboxNavigate(1);
+          } else if (e.key === 'Escape') {
+            closeLightbox();
+          }
+        } else {
+          // optional gallery navigation with arrows when lightbox closed
+          if (e.key === 'ArrowLeft') {
+            navigateGallery(-1);
+          } else if (e.key === 'ArrowRight') {
+            navigateGallery(1);
+          }
+        }
+      });
+
+      // initial render
+      function init() {
+        updateFilteredList(); // sets filteredIndices and calls renderGallery
+        if (filteredIndices.length) currentVisibleIndex = 0;
+        renderGallery();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
